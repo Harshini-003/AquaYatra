@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  CUSTOMER
+  OPERATOR
+  ADMIN
+}
+
+enum RegionKind {
+  STATE
+  UNION_TERRITORY
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  email        String   @unique @db.VarChar(254)
+  name         String   @db.VarChar(100)
+  sessionVersion Int @default(0) @map("session_version")
+  passwordHash String   @map("password_hash") @db.VarChar(60)
+  role         Role     @default(CUSTOMER)
+  suspendedAt  DateTime? @map("suspended_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  bookings     Booking[]
+  wishlist     WishlistItem[]
+  operator     OperatorProfile?
+  auditEvents  AuditEvent[]
+  passwordReset PasswordReset?
+
+  @@map("users")
+}
+
+model PasswordReset {
+  userId    String   @id @map("user_id") @db.VarChar(36)
+  digest    String   @unique @db.Char(64)
+  expiresAt DateTime @map("expires_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_resets")
+}
+
+model Region {
+  slug String     @id @db.VarChar(80)
+  name String     @db.VarChar(100)
+  kind RegionKind
+  destinations Destination[]
+
+  @@map("regions")
+}
+
+model Destination {
+  id           Int    @id @default(autoincrement())
+  regionSlug   String @map("region_slug") @db.VarChar(80)
+  slug         String @db.VarChar(80)
+  name         String @db.VarChar(100)
+  type         String @db.VarChar(80)
+  image        String @db.VarChar(80)
+  alt          String @db.VarChar(200)
+  description  String @db.VarChar(300)
+  detail       String @db.Text
+  sourceUrl    String? @map("source_url") @db.VarChar(500)
+  locality     String? @db.VarChar(100)
+  sourceReviewDate String? @map("source_review_date") @db.Char(10)
+  displayOrder Int    @map("display_order")
+  region       Region @relation(fields: [regionSlug], references: [slug])
+  boats        Boat[]
+
+  @@unique([regionSlug, slug])
+  @@index([regionSlug, type, displayOrder], map: "destinations_discovery_idx")
+  @@map("destinations")
+}
+
+enum BookingStatus {
+  RESERVED
+  CANCELLED
+}
+
+model Boat {
+  id            Int                @id @default(autoincrement())
+  slug          String             @unique @db.VarChar(80)
+  name          String             @db.VarChar(100)
+  description   String             @db.VarChar(500)
+  capacity      Int
+  demo          Boolean            @default(true)
+  destinationId Int                @map("destination_id")
+  destination   Destination        @relation(fields: [destinationId], references: [id])
+  operatorId    String?            @map("operator_id") @db.VarChar(36)
+  operator      OperatorProfile?   @relation(fields: [operatorId], references: [userId], onDelete: Restrict)
+  amenities     String             @default("") @db.VarChar(300)
+  slots         AvailabilitySlot[]
+  wishlist      WishlistItem[]
+  archived      Boolean            @default(false)
+  photo         BoatPhoto?
+
+  @@index([destinationId])
+  @@index([operatorId])
+  @@map("boats")
+}
+
+enum OperatorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model OperatorProfile {
+  userId      String         @id @map("user_id") @db.VarChar(36)
+  business    String         @db.VarChar(120)
+  status      OperatorStatus @default(PENDING)
+  submittedAt DateTime       @default(now()) @map("submitted_at")
+  reviewedAt  DateTime?      @map("reviewed_at")
+  user        User           @relation(fields: [userId], references: [id])
+  boats       Boat[]
+
+  @@index([status, submittedAt])
+  @@map("operator_profiles")
+}
+
+model AuditEvent {
+  id        Int      @id @default(autoincrement())
+  actorId   String   @map("actor_id") @db.VarChar(36)
+  action    String   @db.VarChar(60)
+  subject   String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+  actor     User     @relation(fields: [actorId], references: [id])
+
+  @@index([actorId])
+  @@map("audit_events")
+}
+
+model AvailabilitySlot {
+  id        Int       @id @default(autoincrement())
+  boatId    Int       @map("boat_id")
+  startAt   DateTime  @map("start_at")
+  endAt     DateTime  @map("end_at")
+  price     Decimal   @db.Decimal(12, 2)
+  boat      Boat      @relation(fields: [boatId], references: [id])
+  bookings  Booking[]
+
+  @@unique([boatId, startAt, endAt])
+  @@index([startAt, boatId], map: "availability_slots_discovery_idx")
+  @@map("availability_slots")
+}
+
+model Booking {
+  id          String           @id @default(uuid()) @db.VarChar(36)
+  customerId  String           @map("customer_id") @db.VarChar(36)
+  slotId      Int              @map("slot_id")
+  requestKey  String           @map("request_key") @db.VarChar(36)
+  guests      Int
+  total       Decimal          @db.Decimal(12, 2)
+  status      BookingStatus    @default(RESERVED)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  cancelledAt DateTime?        @map("cancelled_at")
+  holdExpiresAt DateTime?      @map("hold_expires_at")
+  // The migration defines the generated expression. Prisma never writes this field.
+  activeSlotId Int?            @unique @default(dbgenerated()) @map("active_slot_id")
+  customer    User             @relation(fields: [customerId], references: [id])
+  payment     Payment?
+  ticket      Ticket?
+  notices     BookingNotice[]
+  review      Review?
+  slot        AvailabilitySlot @relation(fields: [slotId], references: [id], onUpdate: Restrict)
+
+  @@unique([customerId, requestKey])
+  @@index([customerId, createdAt, id])
+  @@index([slotId, status])
+  @@map("bookings")
+}
+
+model WishlistItem {
+  customerId String   @map("customer_id") @db.VarChar(36)
+  boatId     Int      @map("boat_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  customer   User     @relation(fields: [customerId], references: [id], onDelete: Cascade, map: "wishlist_customer_fk")
+  boat       Boat     @relation(fields: [boatId], references: [id], onDelete: Cascade, map: "wishlist_boat_fk")
+
+  @@id([customerId, boatId])
+  @@index([boatId])
+  @@map("wishlist_items")
+}
+
+model Review {
+  bookingId String   @id @map("booking_id") @db.VarChar(36)
+  rating    Int
+  comment   String   @db.VarChar(1000)
+  hiddenAt  DateTime? @map("hidden_at")
+  operatorReply String? @map("operator_reply") @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at")
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade, map: "reviews_booking_fk")
+
+  @@map("reviews")
+}
+
+model BoatPhoto {
+  boatId    Int      @id @map("boat_id")
+  mimeType  String   @map("mime_type") @db.VarChar(25)
+  bytes     Bytes    @db.MediumBlob
+  updatedAt DateTime @default(now()) @map("updated_at")
+  boat      Boat     @relation(fields: [boatId], references: [id], onDelete: Cascade)
+
+  @@map("boat_photos")
+}
+
+enum PaymentStatus {
+  OPEN
+  PAID
+  REVIEW
+}
+
+model Payment {
+  bookingId   String        @id @map("booking_id") @db.VarChar(36)
+  orderId     String        @unique @map("order_id") @db.VarChar(80)
+  paymentId   String?       @unique @map("payment_id") @db.VarChar(80)
+  amountMinor Int           @map("amount_minor")
+  status      PaymentStatus @default(OPEN)
+  capturedAt  DateTime?     @map("captured_at")
+  booking     Booking       @relation(fields: [bookingId], references: [id])
+
+  @@map("payments")
+}
+
+model Ticket {
+  bookingId String   @id @map("booking_id") @db.VarChar(36)
+  token     String   @unique @db.VarChar(48)
+  issuedAt  DateTime @default(now()) @map("issued_at")
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+
+  @@map("tickets")
+}
+
+enum NoticeKind {
+  RESERVED
+  CANCELLED
+  PAYMENT_RECEIVED
+  PAYMENT_REVIEW
+}
+
+model BookingNotice {
+  id        Int        @id @default(autoincrement())
+  bookingId String     @map("booking_id") @db.VarChar(36)
+  kind      NoticeKind
+  createdAt DateTime   @default(now()) @map("created_at")
+  readAt    DateTime?  @map("read_at")
+  booking   Booking    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, kind])
+  @@map("booking_notices")
+}

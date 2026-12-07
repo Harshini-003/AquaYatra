@@ -1,0 +1,101 @@
+name: AquaYatra CI and release preparation
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+      - name: Check source and build
+        run: |
+          npm run typecheck --prefix backend
+          npm run typecheck --prefix frontend
+          npm run lint --prefix backend
+          npm run build --prefix backend
+          npm run build --prefix frontend
+      - name: Start isolated MySQL
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 24)"
+          root_password="$(openssl rand -hex 24)"
+          jwt_secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$password"
+          echo "::add-mask::$root_password"
+          echo "::add-mask::$jwt_secret"
+          printf 'MYSQL_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\n' "$password" "$root_password" > .env
+          database_url="mysql://aquayatra:$password@127.0.0.1:3307/aquayatra"
+          echo "::add-mask::$database_url"
+          {
+            printf 'DATABASE_URL=%s\nAQUAYATRA_BOOKING_TEST_DATABASE_URL=%s\n' "$database_url" "$database_url"
+            printf 'AQUAYATRA_JWT_SECRET=%s\n' "$jwt_secret"
+          } >> "$GITHUB_ENV"
+          docker compose up -d --wait mysql
+      - name: Migrate, seed and test API
+        run: |
+          npm run db:deploy --prefix backend
+          npm run db:seed --prefix backend
+          npm test --prefix backend
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Verify connected browser workflows
+        env:
+          AQUAYATRA_LIVE_E2E: '1'
+          AQUAYATRA_DEV_API_ORIGIN: http://127.0.0.1:5001
+          AQUAYATRA_E2E_ADMIN_EMAIL: ci-admin@example.invalid
+        run: |
+          set -euo pipefail
+          AQUAYATRA_E2E_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+          export AQUAYATRA_E2E_ADMIN_PASSWORD
+          echo "::add-mask::$AQUAYATRA_E2E_ADMIN_PASSWORD"
+          (cd backend && exec node dist/server.js) > "$RUNNER_TEMP/aquayatra-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:5001/api/v1/health
+          node --input-type=module -e '
+            const response = await fetch("http://127.0.0.1:5001/api/v1/auth/register", {
+              method: "POST", headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: "CI administrator", email: process.env.AQUAYATRA_E2E_ADMIN_EMAIL, password: process.env.AQUAYATRA_E2E_ADMIN_PASSWORD })
+            });
+            if (response.status !== 201) throw new Error("CI administrator registration failed: " + response.status);
+          '
+          npm run admin:provision --prefix backend -- "$AQUAYATRA_E2E_ADMIN_EMAIL"
+          npm run test:e2e --prefix frontend -- --workers=2
+      - name: Build local container images
+        run: |
+          docker build -t aquayatra-api:ci backend
+          docker build -t aquayatra-web:ci frontend
+      - name: Package approved-release inputs
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          docker save aquayatra-api:ci aquayatra-web:ci | gzip > aquayatra-images.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: aquayatra-release-candidate
+          path: |
+            aquayatra-images.tar.gz
+            frontend/dist/
+          retention-days: 7
+      - name: Stop isolated MySQL
+        if: always()
+        run: if [ -f .env ]; then docker compose down -v; fi
