@@ -146,7 +146,7 @@ docker compose -p aquayatra-local --profile app up -d --build --wait
 docker compose -p aquayatra-local --profile app exec -T backend node dist/catalog/seed.js
 ```
 
-Open http://127.0.0.1:5176 and use http://127.0.0.1:5003/docs/ for Swagger. Reuse the same Compose project name to retain the same MySQL volume. This setup uses the workspace `.env` for Compose and runs only the provider integrations you configure.
+Open http://127.0.0.1:5176 and use http://127.0.0.1:5003/docs/ for Swagger. Reuse the same Compose project name to retain the same MySQL volume. Compose reads database, port and JWT settings from the workspace `.env`. Put provider credentials in the optional, ignored `backend/.env`.
 
 New sprint captures include [national filters](docs/screenshots/national-location-filter.png), [tablet filters](docs/screenshots/tablet-national-location-filter.png), [mobile filters](docs/screenshots/mobile-national-location-filter.png) and [booking discovery](docs/screenshots/booking-discovery.png).
 

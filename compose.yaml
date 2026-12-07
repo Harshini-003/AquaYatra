@@ -27,9 +27,12 @@ services:
   backend:
     profiles: [app]
     build: ./backend
-    env_file: .env
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
       DATABASE_URL: mysql://aquayatra:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}@mysql:3306/aquayatra
+      AQUAYATRA_JWT_SECRET: ${AQUAYATRA_JWT_SECRET:?Set AQUAYATRA_JWT_SECRET in .env}
       HOST: 0.0.0.0
       PORT: "8080"
       AQUAYATRA_ALLOWED_ORIGINS: http://localhost:5174,http://127.0.0.1:5174

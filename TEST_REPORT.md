@@ -53,3 +53,5 @@ The live Edge tile requests returned `ERR_NETWORK_ACCESS_DENIED` from the execut
 | Compose | Frontend proxy, backend and MySQL healthy. Preserved all 130 guides across a restart |
 
 Recovery token delivery passed with an isolated callback. The browser run verified the neutral forgot-password response. Production email, live Groq, live Razorpay checkout and external tiles still require their own verification.
+
+After the clean browser run, the final MySQL rerun caught an analytics regression that hid active holds from the existing reserved-inventory metrics. Corrected the query to count active reservations through expiration, and the next full MySQL suite passed all 21 cases. Both builds and static checks passed. The updated image was decoded in Edge for the destination screenshot.
