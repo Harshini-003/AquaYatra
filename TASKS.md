@@ -7,6 +7,8 @@
 - [x] Applied all 12 migrations and ran the seed twice on isolated MySQL. Both seed runs reported 185 guides, 36 regions and 53 demo boats.
 - [x] Passed 21 Vitest and Supertest cases and 27 connected Edge Playwright cases across desktop, tablet and mobile.
 - [x] Passed strict TypeScript checks, repository ESLint and backend, frontend and portfolio builds.
+- [x] Verified Docker startup and preservation of all 185 guides, and verified GitHub publication and the corrected hosted CI workflow.
+- [x] Updated the locked Prisma dependencies and verified that npm audit reports zero vulnerabilities for the frontend and backend dependency trees.
 - [ ] Live Razorpay, Groq, recovery relay and external map tiles require separate provider verification. The editorial target is 65 guides short. See [the release audit](FINAL_AUDIT.md).
 
 ## Phase milestones

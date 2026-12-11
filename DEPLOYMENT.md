@@ -4,6 +4,8 @@ See [README.md](README.md) for native and Compose installation, environment vari
 
 Use the dedicated AquaYatra MySQL database. Apply Prisma migrations before serving the API. Seed only environments intended for demonstration. Verify the frontend API origin, backend CORS, liveness, database reads and a sandbox-only checkout in a release candidate. Hosted verification requires the project owner's approval.
 
+The 11 December local Compose run validated both application images, Prisma migration startup and persistence of the 185-guide catalog after restarting services. The authorized GitHub publication is source-only. This audit did not initiate a deployment.
+
 
 ## Free-first hosting check on 7 December 2026
 

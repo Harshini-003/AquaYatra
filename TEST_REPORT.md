@@ -8,10 +8,16 @@
 | Prisma and isolated MySQL 8.4 | 12 migrations applied. Two seed runs each reported 185 guides, 36 regions and 53 synthetic boats |
 | Vitest and Supertest with MySQL | 21 passed across six files, including concurrent bookings, payment fixtures, role and ownership checks |
 | Playwright with the actual API and MySQL | 27 passed in Edge across desktop, tablet and mobile |
+| Docker Compose startup and restart | Both images built. MySQL, Express and the frontend reached healthy status. The frontend proxy still returned all 185 guides and 36 regions after restart |
 | Homepage spot checks | 390, 820 and 1440 px. Correct title and heading, reachable keyboard focus, no horizontal overflow or broken loaded images |
 | Screenshot artifacts | 32 PNGs decoded. All 12 linked screenshot paths resolved |
+| npm dependency audit | Zero reported vulnerabilities in both full dependency trees after updating Prisma and applying a targeted Effect override |
 
 The operator test initially archived the fixture before evaluating its public photo. The test now verifies archive and restoration before separately checking public photo operations. The subsequent suite passed.
+
+The first hosted CI run failed during Compose interpolation. The workflow now makes the generated JWT secret available to Compose in the same step. The [subsequent CI run](https://github.com/Harshini-003/AquaYatra/actions/runs/48833805119) passed.
+
+The backend was rerun on Prisma 7.10.1. All 21 tests passed against the migrated MySQL database. The administrator and operator screenshots were refreshed using synthetic accounts and the updated payment labels.
 
 ## 7 December 2026
 
