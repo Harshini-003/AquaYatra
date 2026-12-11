@@ -41,7 +41,7 @@ jobs:
           echo "::add-mask::$password"
           echo "::add-mask::$root_password"
           echo "::add-mask::$jwt_secret"
-          printf 'MYSQL_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\n' "$password" "$root_password" > .env
+          printf 'MYSQL_PASSWORD=%s\nMYSQL_ROOT_PASSWORD=%s\nAQUAYATRA_JWT_SECRET=%s\n' "$password" "$root_password" "$jwt_secret" > .env
           database_url="mysql://aquayatra:$password@127.0.0.1:3307/aquayatra"
           echo "::add-mask::$database_url"
           {
