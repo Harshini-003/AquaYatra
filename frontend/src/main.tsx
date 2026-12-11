@@ -1,3 +1,5 @@
+import { portfolioMode } from './portfolio'
+import { PortfolioExperiences } from './PortfolioExperiences'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { motion, MotionConfig, useReducedMotion } from 'framer-motion'
@@ -192,7 +194,7 @@ function Footer() {
 function App() {
   const path = location.pathname.replace(/\/$/, '') || '/'
   const [destinations, setDestinations] = useState<Destination[]>(offlineGuides)
-  const [signedIn, setSignedIn] = useState(hasSession)
+  const [signedIn, setSignedIn] = useState(() => !portfolioMode && hasSession())
   const [catalogPending, setCatalogPending] = useState(true)
   const experiences = [...new Set(destinations.map(item => item.type))]
   const [regions, setRegions] = useState<Region[]>([])
@@ -208,6 +210,11 @@ function App() {
   const phaseSix = path === '/forgot-password' || path === '/reset-password' ? <PasswordRecovery reset={path === '/reset-password'} /> : path === '/wishlist' ? <Wishlist /> : path === '/plan' ? <TravelPlanner /> : path === '/notifications' ? <Notifications />
     : verification ? <TicketCheck token={verification[1]} /> : bookingTravel ?
       (bookingTravel[1] === 'checkout' ? <Checkout id={bookingTravel[2]} /> : <DigitalTicket id={bookingTravel[2]} />) : null
+  const portfolioView = portfolioMode && (path === '/boats' || boatSlug)
+    ? <PortfolioExperiences slug={boatSlug} />
+    : portfolioMode && ((phaseSix && path !== '/plan') || ['/account', '/dashboard', '/bookings'].includes(path))
+      ? <section className="shell collection"><h1>Full application feature</h1><p>Use the local Docker application for accounts, payments and saved bookings.</p><a href="/explore" className="text-link">Explore the portfolio catalog</a></section>
+      : null
   const travelRoutes = path === '/boats' || path === '/bookings' || Boolean(boatSlug)
   const title = path === '/forgot-password' ? 'Forgot password' : path === '/reset-password' ? 'Reset password' : phaseSix ? (path === '/plan' ? 'Trip planner' : path === '/notifications' ? 'Notifications' : 'Reservation') : path === '/dashboard' ? 'Dashboard' : travelRoutes ? path === '/bookings' ? 'Booking history' : 'Boats' : info ? info.title : destination ? destination.name : region ? region.name : path === '/states' ? 'States and territories' : path === '/account' ? 'Account' : path === '/explore' ? 'Explore India' : path === '/' ? '' : 'Page not found'
   const isGuideRoute = Boolean(guidePath)
@@ -241,8 +248,9 @@ function App() {
     <a className="skip" href="#main">Skip to content</a>
     <header><div className="shell header-inner"><Brand /><nav aria-label="Main navigation">
       <a href="/" aria-current={path === '/' ? 'page' : undefined}>Home</a><a href="/explore" aria-current={path === '/explore' ? 'page' : undefined}>Explore India</a><a href="/boats" aria-current={path === '/boats' || boatSlug ? 'page' : undefined}>Boats</a><a href="/plan" aria-current={path === '/plan' ? 'page' : undefined}>Trip planner</a>
-    </nav><a href="/account" className="header-action" aria-current={path === '/account' ? 'page' : undefined}><UserRound size={17} /> <span>{signedIn ? 'My account' : 'Sign in'}</span></a></div></header>
-    <main id="main" tabIndex={-1}>{phaseSix ?? (path === '/' ? <Home destinations={destinations.slice(0, 4)} experiences={experiences} /> : path === '/explore' ? <Explore destinations={destinations} experiences={experiences} regions={regions} /> : path === '/account' ? <Account onSessionChange={setSignedIn} /> : path === '/dashboard' ? <Dashboards /> : path === '/boats' ? <BoatDiscovery /> : boatSlug ? <BoatAvailability slug={boatSlug} /> : path === '/bookings' ? <BookingHistory /> : info ? <Information page={info} /> : path === '/states' ? <RegionDirectory regions={regions} unavailable={regionStatus === 'unavailable'} /> : destination ? <StatePage destination={destination} siblings={siblings} /> : guidePath && (catalogPending || regionStatus === 'loading') ? <p className="shell collection" role="status">Loading destination…</p> : region && !guidePath?.[2] ? <RegionPage region={region} destinations={siblings} /> : <section className="shell collection empty"><h1>Page not found</h1><a className="button" href="/explore">Explore destinations</a></section>)}</main>
+    </nav>{!portfolioMode && <a href="/account" className="header-action" aria-current={path === '/account' ? 'page' : undefined}><UserRound size={17} /> <span>{signedIn ? 'My account' : 'Sign in'}</span></a>}</div></header>
+    {portfolioMode && <div className="portfolio-banner">Portfolio demo · Simulated bookings · No accounts or payments</div>}
+    <main id="main" tabIndex={-1}>{portfolioView ?? phaseSix ?? (path === '/' ? <Home destinations={destinations.slice(0, 4)} experiences={experiences} /> : path === '/explore' ? <Explore destinations={destinations} experiences={experiences} regions={regions} /> : path === '/account' ? <Account onSessionChange={setSignedIn} /> : path === '/dashboard' ? <Dashboards /> : path === '/boats' ? <BoatDiscovery /> : boatSlug ? <BoatAvailability slug={boatSlug} /> : path === '/bookings' ? <BookingHistory /> : info ? <Information page={info} /> : path === '/states' ? <RegionDirectory regions={regions} unavailable={regionStatus === 'unavailable'} /> : destination ? <StatePage destination={destination} siblings={siblings} /> : guidePath && (catalogPending || regionStatus === 'loading') ? <p className="shell collection" role="status">Loading destination…</p> : region && !guidePath?.[2] ? <RegionPage region={region} destinations={siblings} /> : <section className="shell collection empty"><h1>Page not found</h1><a className="button" href="/explore">Explore destinations</a></section>)}</main>
     <Footer />
   </MotionConfig>
 }

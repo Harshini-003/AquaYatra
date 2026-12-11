@@ -1,5 +1,16 @@
 # Task status
 
+## 11 December 2026 release audit
+
+- [x] Added operator profile editing and owner-only fleet deactivation. Existing bookings and departure timestamps are preserved. Administrators can restore listings.
+- [x] Verified MySQL-backed occupancy and confirmed Razorpay test-capture aggregation separately from demo booking value.
+- [x] Applied all 12 migrations and ran the seed twice on isolated MySQL. Both seed runs reported 185 guides, 36 regions and 53 demo boats.
+- [x] Passed 21 Vitest and Supertest cases and 27 connected Edge Playwright cases across desktop, tablet and mobile.
+- [x] Passed strict TypeScript checks, repository ESLint and backend, frontend and portfolio builds.
+- [ ] Live Razorpay, Groq, recovery relay and external map tiles require separate provider verification. The editorial target is 65 guides short. See [the release audit](FINAL_AUDIT.md).
+
+## Phase milestones
+
 - [x] Phase 1 workspace foundation and local build verification
 - [x] Phase 2 visual design and destination browsing
 - [x] Phase 3 MySQL, Prisma migrations, catalog APIs and connected authentication
@@ -149,3 +160,22 @@ Open items include actual Razorpay sandbox and Groq credentials, public About, C
 - Implemented expiring paid booking holds and single-use password recovery. Production recovery delivery requires an HTTPS email relay. Existing demo and zero-cost reservations remain immediate.
 - Applied 12 migrations. The isolated Compose stack preserved all 130 guides across restart. MySQL and API tests passed 21 cases, including concurrent booking, late captures and expired and reused recovery tokens.
 - The first complete browser run passed 25 of 27 cases. Two asynchronous UI assertions timed out. A fresh full run with independent review fixtures and a 15-second assertion deadline passed all 27 cases across desktop, tablet and mobile, with no skips or retries.
+
+## Publication continuation
+
+The release candidate adds 55 official-source editorial guides for 185 total and retains 53 synthetic experiences. The target is short by 65 guides. A separate Vite portfolio build uses a generated public snapshot. It has region discovery, search, guide pages, sample booking simulation and local trip planning. The full application retains its database, authentication and payment flows.
+
+Verified the GitHub noreply address against an authenticated account and attributed public commits. Recreated only unpublished AquaYatra metadata after verifying the remote had no refs. The source tree matched exactly and the original history is backed up in an ignored local bundle.
+
+## 8 December 2026 final local verification
+
+- [x] Backend and frontend strict TypeScript checks passed.
+- [x] Repository ESLint passed.
+- [x] Backend production build passed.
+- [x] Frontend production build passed after clearing the generated `frontend/dist/photos` directory.
+- [x] Public portfolio build passed and exported 185 public guides and 53 synthetic experiences.
+- [x] Standalone Vitest and Supertest passed 11 tests; 10 MySQL-dependent tests were skipped without a live test database.
+- [x] Playwright ran with Microsoft Edge: 9 public/discovery checks passed across desktop, tablet and mobile; 18 live-API or live-provider checks were skipped because the API and database were unavailable.
+- [ ] Docker Compose startup is blocked in this environment because Docker Desktop and its Linux engine are unavailable.
+- [ ] Live Razorpay test capture, Groq provider calls, recovery email delivery and external tile verification remain credential/environment checks.
+- [ ] Public GitHub push remains blocked by the workspace instruction to obtain explicit publication approval.

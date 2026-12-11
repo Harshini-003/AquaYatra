@@ -1,5 +1,18 @@
 ﻿# AquaYatra test report
 
+## 11 December 2026 release verification
+
+| Check | Result |
+| --- | --- |
+| Strict TypeScript, ESLint, and backend/frontend/portfolio builds | Passed |
+| Prisma and isolated MySQL 8.4 | 12 migrations applied. Two seed runs each reported 185 guides, 36 regions and 53 synthetic boats |
+| Vitest and Supertest with MySQL | 21 passed across six files, including concurrent bookings, payment fixtures, role and ownership checks |
+| Playwright with the actual API and MySQL | 27 passed in Edge across desktop, tablet and mobile |
+| Homepage spot checks | 390, 820 and 1440 px. Correct title and heading, reachable keyboard focus, no horizontal overflow or broken loaded images |
+| Screenshot artifacts | 32 PNGs decoded. All 12 linked screenshot paths resolved |
+
+The operator test initially archived the fixture before evaluating its public photo. The test now verifies archive and restoration before separately checking public photo operations. The subsequent suite passed.
+
 ## 7 December 2026
 
 | Check | Result |
@@ -53,5 +66,21 @@ The live Edge tile requests returned `ERR_NETWORK_ACCESS_DENIED` from the execut
 | Compose | Frontend proxy, backend and MySQL healthy. Preserved all 130 guides across a restart |
 
 Recovery token delivery passed with an isolated callback. The browser run verified the neutral forgot-password response. Production email, live Groq, live Razorpay checkout and external tiles still require their own verification.
+
+## 8 December 2026 final local rerun
+
+| Check | Result |
+| --- | --- |
+| Backend strict TypeScript | Passed |
+| Frontend strict TypeScript | Passed |
+| Repository ESLint | Passed |
+| Backend production build | Passed |
+| Frontend production build | Passed |
+| Public portfolio build | Passed; 185 guides and 53 synthetic experiences exported |
+| Standalone Vitest and Supertest | 11 passed, 10 skipped without MySQL |
+| Microsoft Edge Playwright | 9 passed, 18 skipped |
+| Docker Compose | Blocked: Docker Desktop/Linux engine unavailable |
+
+The Playwright run used the public fallback and discovery flows. Live account, dashboard, booking and travel-provider cases were skipped because no reachable MySQL-backed API was available. The native Express process served `/api/v1/health`, but catalog queries could not reach the configured database and timed out. Live Razorpay, Groq, recovery relay and hosted tile checks are not claimed as passed.
 
 After the clean browser run, the final MySQL rerun caught an analytics regression that hid active holds from the existing reserved-inventory metrics. Corrected the query to count active reservations through expiration, and the next full MySQL suite passed all 21 cases. Both builds and static checks passed. The updated image was decoded in Edge for the destination screenshot.

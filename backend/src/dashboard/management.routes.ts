@@ -41,6 +41,10 @@ export function mountDashboardManagement(router: Router, service: ManagementServ
     await service.moderate(req.user!.id, uuid.parse(req.params.id), z.strictObject({ hidden: z.boolean() }).parse(req.body).hidden)
     res.sendStatus(204)
   })
+  router.post('/operator/fleet/:id/archive', async (req, res) => {
+    await service.archive(req.user!.id, numberId.parse(req.params.id), true, true)
+    res.sendStatus(204)
+  })
   router.get('/operator/reviews', async (req, res) => { res.json(await service.reviews(paging.parse(req.query).page, req.user!.id)) })
   router.patch('/operator/reviews/:id', async (req, res) => {
     const { reply } = z.strictObject({ reply: z.string().trim().min(1).max(1000).nullable() }).parse(req.body)

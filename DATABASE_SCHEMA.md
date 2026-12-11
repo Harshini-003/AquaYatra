@@ -25,4 +25,6 @@ Migration `202612060001_destination_source` adds nullable `destinations.source_u
 
 Migration `20261207000000_catalog_provenance` adds nullable locality and ISO-formatted source review date fields to destinations. The existing region and slug constraint remains the seed upsert key.
 
+Fleet deactivation sets `boats.archived` while preserving existing departure and booking records. Dashboard payment totals aggregate `payments.amount_minor` for confirmed captures and exclude demo inventory.
+
 The two closure migrations add a nullable hold expiration timestamp, a per-user session version and a password reset table. The reset table stores a SHA-256 digest and expiry. A successful reset consumes the token and increments the session version in one transaction.

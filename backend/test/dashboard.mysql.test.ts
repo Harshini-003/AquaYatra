@@ -64,6 +64,7 @@ describe.skipIf(!url)('MySQL dashboard workflow', () => {
     try {
       const where = { boat: { destinationId } }
       if (destinationId) {
+        await database.payment.deleteMany({ where: { booking: { slot: where } } })
         await database.booking.deleteMany({ where: { slot: where } })
         await database.availabilitySlot.deleteMany({ where })
         await database.boat.deleteMany({ where: { destinationId } })
@@ -113,10 +114,25 @@ describe.skipIf(!url)('MySQL dashboard workflow', () => {
     await authorized('delete', `${schedule}/${slot.id}`, operator).expect(409)
     await authorized('post', `${root}/operator/bookings/${booking.id}/cancel`, other).expect(404)
     const analytics = (await authorized('get', `${root}/operator/analytics`, operator).expect(200)).body
-    expect(analytics).toMatchObject({ offeredHours: 3, reservedHours: 2, occupancyPercent: 66.7, reservedValue: '2000.50', demoReservedValue: '0.00' })
-    expect((await authorized('get', `${root}/operator/analytics`, other).expect(200)).body.reservedValue).toBe('0.00')
+    expect(analytics).toMatchObject({ offeredHours: 3, reservedHours: 2, occupancyPercent: 66.7, reservedValue: '2000.50', demoReservedValue: '0.00', capturedTestValue: '0.00' })
+    await database.payment.create({ data: {
+      bookingId: booking.id, orderId: randomUUID(), paymentId: randomUUID(),
+      amountMinor: 200050, status: 'PAID', capturedAt: new Date(Date.now() - 1000),
+    } })
+    expect((await authorized('get', `${root}/operator/analytics`, operator).expect(200)).body.capturedTestValue).toBe('2000.50')
+    expect((await authorized('get', `${root}/operator/analytics`, other).expect(200)).body).toMatchObject({ reservedValue: '0.00', capturedTestValue: '0.00' })
     const platform = (await authorized('get', `${root}/admin/analytics`, admin).expect(200)).body
     expect(platform.reservedValue).toBe('2000.50')
+    await database.payment.delete({ where: { bookingId: booking.id } })
+    const archive = `${root}/operator/fleet/${boat.id}/archive`
+    await authorized('post', archive, customer).expect(403)
+    await authorized('post', archive, other).expect(404)
+    await authorized('post', archive, operator).expect(204)
+    await authorized('post', archive, operator).expect(204)
+    const savedBooking = await database.booking.findUniqueOrThrow({ where: { id: booking.id }, include: { slot: { include: { boat: true } } } })
+    expect(savedBooking.slot.boat.archived).toBe(true)
+    expect(savedBooking.slot.startAt.toISOString()).toBe(iso(0))
+    await authorized('patch', `${root}/admin/boats/${boat.id}/status`, admin).send({ archived: false }).expect(204)
     await authorized('post', `${root}/operator/bookings/${booking.id}/cancel`, operator).expect(200)
     expect((await authorized('get', '/api/v1/bookings', customer).expect(200)).body.items[0].status).toBe('CANCELLED')
     expect((await authorized('get', `${root}/operator/analytics`, operator).expect(200)).body)
@@ -125,7 +141,7 @@ describe.skipIf(!url)('MySQL dashboard workflow', () => {
       .send({ name: 'Edited guide', description: 'Revised summary', detail: 'Revised guide details' }).expect(200)
     const audit = await authorized('get', `${root}/admin/audit`, admin).expect(200)
     expect(audit.body.items.map((item: { action: string }) => item.action)).toEqual(expect.arrayContaining([
-      'OPERATOR_APPROVED', 'OPERATOR_REJECTED', 'BOOKING_CANCELLED', 'DESTINATION_UPDATED',
+      'OPERATOR_APPROVED', 'OPERATOR_REJECTED', 'BOOKING_CANCELLED', 'DESTINATION_UPDATED', 'BOAT_ARCHIVED',
     ]))
     const identity = await database.user.findUniqueOrThrow({ where: { id: customer } })
     await authorized('patch', `${root}/account/profile`, customer).send({ name: 'Updated traveler', email: identity.email }).expect(200)

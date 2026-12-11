@@ -79,6 +79,15 @@ export function createDashboardRepository(database: PrismaClient) {
         },
       })
     },
+    capturedPayments(startAt: Date, endAt: Date, operatorId?: string) {
+      return database.payment.aggregate({
+        where: {
+          status: 'PAID', capturedAt: { gte: startAt, lt: endAt },
+          booking: { slot: { boat: { ...ownerWhere(operatorId), demo: false } } },
+        },
+        _sum: { amountMinor: true },
+      })
+    },
     transaction: <T>(work: (tx: Prisma.TransactionClient) => Promise<T>) =>
       database.$transaction(work, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 15000 }),
   }

@@ -30,3 +30,5 @@ The 7 December continuation added 13 sourced guides, print-to-PDF ticket support
 - Remaining release work includes expiring holds and payment transitions, secure account recovery, locality and GPS completion, rights-cleared destination photos and live provider checks. The design reference and verified GitHub remote are still unavailable.
 
 Verified hold lifecycle, recovery and Git isolation in the closure sprint. The active verification database has 130 guides and 53 demo experiences. Full browser and MySQL outcomes are recorded in TEST_REPORT.md.
+
+The 11 December audit supersedes those checkpoint counts. A fresh MySQL seed delivered 185 guides across all 36 regions and 53 demo boats. The 250-guide target remains 65 short. See [the test report](TEST_REPORT.md) for current verification.

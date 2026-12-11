@@ -26,3 +26,21 @@
 - [x] Verify both new migrations and persistence across Compose restart.
 - [ ] Reach the 250-guide target and complete imagery and metadata review.
 - [ ] Verify the reference design, production mail relay, live integrations and obtain publication approval.
+
+## 11 December 2026 release candidate
+
+- [x] Confirm independent AquaYatra root, intended public repository and GitHub noreply commit identity.
+- [x] Run fresh MySQL migrations, repeat the seed and verify auth, all three dashboards and booking flows.
+- [x] Run connected Playwright, Vitest and Supertest tests, type checks, lint and builds.
+- [ ] Complete provider credential checks and remaining provenance coverage. See [the audit](FINAL_AUDIT.md).
+
+## Historical 8 December 2026 rerun
+
+- [x] Backend and frontend type checks passed.
+- [x] Repository ESLint passed.
+- [x] Backend, frontend and portfolio builds passed.
+- [x] 11 standalone API tests passed.
+- [x] 9 executable Edge public/discovery tests passed.
+- [ ] Compose rerun blocked by unavailable Docker Desktop/Linux engine.
+- [ ] Connected MySQL and live provider reruns blocked by unavailable database and credentials.
+- [ ] GitHub push blocked pending explicit publication approval.

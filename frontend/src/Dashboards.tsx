@@ -5,8 +5,8 @@ import { sessionToken } from './Account'
 type Role = 'CUSTOMER' | 'OPERATOR' | 'ADMIN'
 type Profile = { userId: string; business: string; status: 'PENDING' | 'APPROVED' | 'REJECTED' }
 type Application = Profile & { user: { name: string; email: string } }
-type Metrics = { startAt: string; endAt: string; reservations: number; reservedValue: string; demoReservedValue: string; occupancyPercent: number | null; offeredHours: number; reservedHours: number }
-type Fleet = { id: number; slug: string; name: string; description: string; capacity: number; amenities: string; destination: { name: string }; photo: { updatedAt: string } | null }
+type Metrics = { startAt: string; endAt: string; reservations: number; reservedValue: string; demoReservedValue: string; capturedFrom: string; capturedUntil: string; capturedTestValue: string; occupancyPercent: number | null; offeredHours: number; reservedHours: number }
+type Fleet = { id: number; slug: string; name: string; description: string; capacity: number; amenities: string; archived: boolean; destination: { name: string }; photo: { updatedAt: string } | null }
 type Departure = { id: number; startAt: string; endAt: string; price: string; _count: { bookings: number } }
 type Trip = { id: string; status: string; customer: string; guests: number; total: string; slot: { startAt: string; boat: { name: string; demo: boolean } } }
 type Guide = { id: number; name: string; regionSlug: string; description: string; detail: string }
@@ -82,10 +82,8 @@ function formData(event: FormEvent<HTMLFormElement>) {
   return new FormData(event.currentTarget)
 }
 
-function Customer({ revision, change, pending, viewer }: Controls & { viewer: { name: string; email: string } }) {
-  const profile = useData<Profile | null>('/application', revision)
-  return <>
-    <Panel title="Your profile"><form className="account-form" onSubmit={event => {
+function AccountProfile({ change, pending, viewer }: Pick<Controls, 'change' | 'pending'> & { viewer: { name: string; email: string } }) {
+  return <Panel title="Your profile"><form className="account-form" onSubmit={event => {
       const target = event.currentTarget
       const data = formData(event)
       void change('/account/profile', 'PATCH', {
@@ -97,6 +95,12 @@ function Customer({ revision, change, pending, viewer }: Controls & { viewer: { 
       <label>Current password for email changes<input name="currentPassword" type="password" autoComplete="current-password" maxLength={72} /></label>
       <button className="button" disabled={pending}>Save profile</button>
     </form></Panel>
+}
+
+function Customer({ revision, change, pending, viewer }: Controls & { viewer: { name: string; email: string } }) {
+  const profile = useData<Profile | null>('/application', revision)
+  return <>
+    <AccountProfile change={change} pending={pending} viewer={viewer} />
     <Panel title="Your reservations"><p>Review departure times or cancel upcoming bookings.</p><div className="booking-actions"><a className="button" href="/bookings">Open booking history</a><a className="text-link" href="/wishlist">View wishlist</a><a className="text-link" href="/notifications">Booking notifications</a></div></Panel>
     <Panel title="Become a boat operator">
       <Status data={profile} />
@@ -119,13 +123,14 @@ function Analytics({ scope, revision }: { scope: string; revision: number }) {
     {value && <>
       <p>{utc.format(new Date(value.startAt))} to {utc.format(new Date(value.endAt))} (exclusive, UTC)</p>
       <dl className="dashboard-metrics">
-        <div><dt>Booked revenue</dt><dd>{money(value.reservedValue)}</dd></div>
+        <div><dt>Captured Razorpay test payments</dt><dd>{money(value.capturedTestValue)}</dd></div>
+        <div><dt>Non-demo reservation value</dt><dd>{money(value.reservedValue)}</dd></div>
         <div><dt>Demo booking value</dt><dd>{money(value.demoReservedValue)}</dd></div>
         <div><dt>Occupancy</dt><dd>{value.occupancyPercent === null ? '—' : `${value.occupancyPercent}%`}</dd></div>
         <div><dt>Reservations</dt><dd>{value.reservations}</dd></div>
       </dl>
       {value.occupancyPercent !== null && <meter className="occupancy-meter" min={0} max={100} value={value.occupancyPercent} aria-label="Fleet occupancy percentage" />}
-      <p>{value.reservedHours} of {value.offeredHours} scheduled boat-hours reserved. Booked revenue is the value of active non-demo reservations. Razorpay transactions use test mode.</p>
+      <p>{value.reservedHours} of {value.offeredHours} scheduled boat-hours reserved. Confirmed test payments cover the last 30 days.</p>
     </>}
   </Panel>
 }
@@ -263,13 +268,18 @@ function Operator({ revision, change, pending }: Controls) {
     <Rows<Fleet> path="/operator/fleet" revision={revision} render={boat => <article key={boat.id}>
       <h3>{boat.name}</h3><p>{boat.destination.name} · Up to {boat.capacity} guests</p>
       <div className="booking-actions"><button className="text-link" aria-expanded={opened === boat.id} onClick={() => setOpened(opened === boat.id ? undefined : boat.id)}>Manage boat</button>
-        <a className="text-link" href={`/boats/${boat.slug}`}>View public listing</a></div>
+        {boat.archived ? <span>Archived</span> : <a className="text-link" href={`/boats/${boat.slug}`}>View public listing</a>}</div>
       {opened === boat.id && <>
         <form className="account-form" onSubmit={event => void change(`/operator/fleet/${boat.id}`, 'PATCH', boatPayload(formData(event)))}>
           <BoatFields boat={boat} /><button className="button" disabled={pending}>Save boat details</button>
         </form>
         <BoatPhoto boat={boat} change={change} pending={pending} />
         <Schedule boat={boat} revision={revision} change={change} pending={pending} />
+        {!boat.archived && <button className="text-link" disabled={pending} onClick={() => {
+          if (window.confirm('Archive this boat and close it to new bookings? Existing reservations will be kept.')) {
+            void change(`/operator/fleet/${boat.id}/archive`, 'POST')
+          }
+        }}>Archive boat</button>}
       </>}
     </article>} />
   </Panel>
@@ -426,7 +436,7 @@ export function Dashboards() {
         </div>
         {viewer.role === 'CUSTOMER' ? <Customer {...props} viewer={viewer} /> : <>
           <Analytics scope={scope} revision={revision} />
-          {viewer.role === 'OPERATOR' ? <><Operator {...props} /><Panel id="dashboard-reviews" title="Customer reviews"><StaffReviews scope="operator" {...props} /></Panel></> : <Administration {...props} />}
+          {viewer.role === 'OPERATOR' ? <><AccountProfile {...props} viewer={viewer} /><Operator {...props} /><Panel id="dashboard-reviews" title="Customer reviews"><StaffReviews scope="operator" {...props} /></Panel></> : <Administration {...props} />}
           <StaffBookings scope={scope} {...props} />
         </>}
       </>}

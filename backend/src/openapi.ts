@@ -51,6 +51,7 @@ const dashboardPaths = {
     post: dashboardResponse('Add an owned boat', 201, [], object({ ...dashboardFleetFields, destinationId: { type: 'integer', minimum: 1 } })),
   },
   '/api/v1/dashboard/operator/fleet/{id}': { patch: dashboardResponse('Edit an owned boat', 200, dashboardId, object(dashboardFleetFields)) },
+  '/api/v1/dashboard/operator/fleet/{id}/archive': { post: dashboardResponse('Archive an owned boat and preserve its reservation history', 204, dashboardId) },
   '/api/v1/dashboard/operator/fleet/{id}/schedule': {
     get: dashboardResponse('List upcoming departures for an owned boat', 200, dashboardId),
     post: dashboardResponse('Add a priced departure', 201, dashboardId, object({ startAt: dateTime, endAt: dateTime, price })),
@@ -70,7 +71,7 @@ const dashboardPaths = {
   ...Object.fromEntries(['admin', 'operator'].flatMap(role => [
     [`/api/v1/dashboard/${role}/bookings`, { get: dashboardResponse('List bookings within the current role scope', 200, [pageParameter]) }],
     [`/api/v1/dashboard/${role}/bookings/{id}/cancel`, { post: dashboardResponse('Cancel a scoped reservation before departure', 200, [idParameter('id', 'uuid')]) }],
-    [`/api/v1/dashboard/${role}/analytics`, { get: dashboardResponse('Report booked value and scheduled boat-hour occupancy over 30 UTC days') }],
+    [`/api/v1/dashboard/${role}/analytics`, { get: dashboardResponse('Report confirmed test payments, reservation value and scheduled boat-hour occupancy') }],
   ])),
 }
 const travelPaths = {

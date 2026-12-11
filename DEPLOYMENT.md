@@ -14,3 +14,5 @@ Use the existing local Docker stack as the complete demonstration until hosted v
 Local Compose verification now covers the expanded 108-guide catalog, ten migrations, 53 synthetic experiences and persistence after restart. The free hosting configuration remains a proposal. No cloud resources have been provisioned.
 
 The closure Compose run verified all 12 migrations and 130-guide persistence. The confirmed GitHub repository is awaiting publication approval. Free-first hosting remains a documented candidate without a verified deployment.
+
+Vercel's frontend root is `frontend`. Its portfolio build is `npm run build:portfolio`, and the SPA rewrite serves destination routes on refresh. The build needs no provider keys. Docker continues to build the standard frontend against the Express API. Vercel project discovery is gated by consent for the existing Hobby scope.

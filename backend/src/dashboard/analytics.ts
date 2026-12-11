@@ -14,10 +14,15 @@ function coveredTime(periods: Period[]) {
 }
 
 export async function dashboardAnalytics(repository: DashboardRepository, operatorId?: string) {
-  const startAt = new Date()
+  const capturedUntil = new Date()
+  const startAt = new Date(capturedUntil)
   startAt.setUTCHours(0, 0, 0, 0)
   const endAt = new Date(startAt.getTime() + 30 * 86400000)
-  const rows = await repository.analytics(startAt, endAt, operatorId)
+  const capturedFrom = new Date(capturedUntil.getTime() - 30 * 86400000)
+  const [rows, captures] = await Promise.all([
+    repository.analytics(startAt, endAt, operatorId),
+    repository.capturedPayments(capturedFrom, capturedUntil, operatorId),
+  ])
   const boats = new Map<number, { offered: Period[]; reserved: Period[] }>()
   let reservedValue = new Prisma.Decimal(0)
   let demoReservedValue = new Prisma.Decimal(0)
@@ -49,6 +54,8 @@ export async function dashboardAnalytics(repository: DashboardRepository, operat
   return {
     startAt, endAt, reservations, reservedValue: reservedValue.toFixed(2),
     demoReservedValue: demoReservedValue.toFixed(2),
+    capturedFrom, capturedUntil,
+    capturedTestValue: new Prisma.Decimal(captures._sum.amountMinor ?? 0).div(100).toFixed(2),
     occupancyPercent: offered ? Math.round(1000 * reserved / offered) / 10 : null,
     offeredHours: Math.round(offered / 36000) / 100,
     reservedHours: Math.round(reserved / 36000) / 100,

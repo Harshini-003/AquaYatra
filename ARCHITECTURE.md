@@ -23,11 +23,13 @@ Checkout attaches an optional test-only Razorpay order to an existing reservatio
 
 The owner can issue one opaque QR token per eligible booking. Public verification checks current eligibility, omits customer identity and expires at the end of the trip. Reservations, cancellations and verified payment transitions write in-app notifications in their source transaction. Groq receives only bounded trip preferences and an editorial destination guide, with structured validation and a local fallback.
 
-Short-lived JWTs identify the caller. Authentication middleware looks up the current account and role, and role middleware rejects unauthorized roles. Resource ownership checks and pending operator approval will be enforced within their respective modules. Express Rate Limit protects registration and login, with trip-generation limits planned. Audit records will capture administrative state changes without credentials or tokens.
+Short-lived JWTs identify the caller. Authentication middleware looks up the current account and role, and role middleware rejects unauthorized roles. Each protected domain enforces resource ownership, and operator routes require an approved profile. Express Rate Limit protects account and trip-generation endpoints. Audit records capture administrative state changes without credentials or tokens.
 
 The account page uses the identity endpoints to create a customer, start a session and restore the current profile after reload. It keeps the bearer token in per-tab session storage. The catalog API exposes the region directory and editorial guides from MySQL. Home, Explore India and state guides use the catalog API with bundled guides as an offline fallback.
 
 The dashboard module authorizes every operator request with both the current account role and its approved operator profile. Application decisions lock the applicant account and atomically update the profile, role and audit log. Customers keep access to personal history after approval. Fleet writes check ownership after locking the boat row. Staff cancellations use the same inventory lock, and an operator can only cancel a reservation on an owned boat. Audit events record administrator decisions, guide edits and staff cancellations.
+
+Operators can deactivate owned boats under the inventory lock. Deactivation closes the listing to new reservations and preserves departures and booking history. Administrators can restore listings. Analytics calculate occupancy from actual scheduled and reserved intervals, and aggregate confirmed Razorpay test captures separately from demo reservation values.
 
 Analytics query scheduled and reserved intervals from MySQL within a 30-day window. They merge overlapping intervals per boat before calculating occupancy. Booked and demo values use decimal arithmetic. The admin payment list tracks test captures and reconciliation separately.
 

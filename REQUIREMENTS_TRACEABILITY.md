@@ -12,10 +12,10 @@
 
 | Requirement | Status and evidence |
 | --- | --- |
-| 250 guides across all 36 regions | Partial. The seed provides 20 guides across nine regions and the region directory has 36 entries. [Sources](DESTINATION_DATA_SOURCES.md) |
+| 250 guides across all 36 regions | Partial. The latest seed has 185 guides across 36 regions. [Sources](DESTINATION_DATA_SOURCES.md) |
 | FAQ and printable ticket | Implemented. Information page and existing authenticated ticket flow add FAQ and browser PDF printing. [Test report](TEST_REPORT.md) |
 | Matcha layout and responsive browser checks | Partial. Written palette implemented and responsive route checks run. Image comparison and comprehensive accessibility review remain open. [Design system](DESIGN_SYSTEM.md) |
-| Actual providers and publication | Deterministic fallback and test fixtures are available. Live provider checks, an AquaYatra remote and approval remain pending. [Release audit](FINAL_AUDIT.md) |
+| Actual providers and publication | Deterministic fallback and test fixtures are available. Live provider checks require credentials. [Release audit](FINAL_AUDIT.md) |
 
 ## Sprint coverage
 

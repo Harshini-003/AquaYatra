@@ -23,7 +23,7 @@ For a future Vercel release, set the Root Directory to `frontend`, the Node.js v
 
 For Railway, review the MySQL and API definitions in `.railway/railway.ts`. Set the API source Root Directory to `/backend` so Railway uses its Dockerfile. Define shared `AQUAYATRA_JWT_SECRET` and `AQUAYATRA_ALLOWED_ORIGINS` in the environment. The MySQL service provides the private `MYSQL_URL` reference. Use Railway's assigned `PORT` and add optional provider credentials to the API service. Confirm the pre-deploy command is `npm run db:deploy` and health path is `/api/v1/health`. Demo seeding is an explicit separate operation. [Railway infrastructure configuration](https://docs.railway.com/infrastructure-as-code/reference) · [Railway pre-deploy commands](https://docs.railway.com/deployments/pre-deploy-command)
 
-See the [architecture diagram](ARCHITECTURE.md) and [REST API guide](API.md).
+See the [architecture diagram](ARCHITECTURE.md) and [REST API guide](API_DOCUMENTATION.md).
 
 A pan-India marketplace for houseboats, cruises, Shikara rides and other water tourism experiences. The React frontend currently includes a photography-led homepage, Explore India search and a region directory backed by MySQL.
 
@@ -124,7 +124,7 @@ Node.js runs the Express API. Prisma applies versioned SQL and gives repositorie
 
 ## Enterprise update
 
-Explore the region directory at `/states` and open individual editorial guides under `/states/:region/:destination`. The directory includes 36 regions. The seed defines 130 guides across all 36 regions and 53 synthetic demonstration boats. See the destination sources document for counts by region. Guides without licensed photos use a botanical placeholder. See [destination sources](DESTINATION_DATA_SOURCES.md), the [design system](DESIGN_SYSTEM.md), [API documentation](API_DOCUMENTATION.md) and the [enterprise execution plan](ENTERPRISE_EXECUTION_PLAN.md).
+Explore the region directory at `/states` and open individual editorial guides under `/states/:region/:destination`. The directory includes 36 regions. The seed defines 185 guides across all 36 regions and 53 synthetic demonstration boats. See the destination sources document for counts by region. Guides without licensed photos use a botanical placeholder. See [destination sources](DESTINATION_DATA_SOURCES.md), the [design system](DESIGN_SYSTEM.md), [API documentation](API_DOCUMENTATION.md) and the [enterprise execution plan](ENTERPRISE_EXECUTION_PLAN.md).
 
 For native backend development, store replacement provider credentials in the ignored `backend/.env`. The backend loads that file before the workspace `.env`. Set provider values through the environment for hosted deployments. Use the deterministic planner fallback while credentials are unavailable.
 
@@ -133,6 +133,10 @@ For native backend development, store replacement provider credentials in the ig
 [Desktop homepage](docs/screenshots/home-desktop.png) · [Tablet homepage](docs/screenshots/home-tablet.png) · [Mobile homepage](docs/screenshots/home-mobile.png) · [Region directory](docs/screenshots/region-directory.png) · [Customer dashboard](docs/screenshots/customer-dashboard.png) · [Demo ticket](docs/screenshots/digital-ticket.png)
 
 See the [test report](TEST_REPORT.md) for the latest counts and the [release audit](FINAL_AUDIT.md) for outstanding features and provider limitations. The ticket screen supports browser printing and Save as PDF.
+
+[Operator dashboard](docs/screenshots/operator-dashboard.png) · [Administrator dashboard](docs/screenshots/admin-dashboard.png)
+
+Operators can edit their profile and archive an owned boat while preserving existing bookings. Administrators can restore archived listings. Dashboard analytics display confirmed Razorpay test captures separately from demo booking value and scheduled occupancy.
 
 ### Run with a dedicated Compose database
 
@@ -155,3 +159,16 @@ New sprint captures include [national filters](docs/screenshots/national-locatio
 Paid, non-demo reservations hold inventory for 15 minutes by default. Set `BOOKING_HOLD_MINUTES` between 1 and 60. The hold cannot run past the departure. The API releases expired inventory during availability checks and expires rows under the boat lock when another customer reserves. Payment captured after expiration is flagged for reconciliation.
 
 For recovery email, set `RECOVERY_DELIVERY_URL`, `RECOVERY_DELIVERY_KEY` and `RECOVERY_PUBLIC_ORIGIN` in the backend environment. Configure a trusted HTTPS mail relay that accepts a POST with fields `email`, `resetUrl` and `expiresInMinutes` and authenticates the bearer credential. Disable request-body logging in the relay. The application serves the request and reset screens locally. Tests use an isolated delivery callback.
+
+## Browser portfolio demo
+
+The portfolio build uses a public editorial snapshot with 185 guides, 36 regions and 53 sample experiences. Search, destination pages and deterministic trip planning run in the browser. Booking simulations disappear with the page. Accounts, checkout and saved bookings remain in the Docker application.
+
+```powershell
+npm.cmd --prefix backend run build
+node backend/dist/catalog/export-portfolio.js
+npm.cmd --prefix frontend run build:portfolio
+npm.cmd --prefix frontend exec vite preview -- --host 127.0.0.1 --port 5180
+```
+
+The snapshot is generated from the seed inputs and contains only editorial guides and synthetic inventory. See [deployment](DEPLOYMENT.md) and [destination sources](DESTINATION_DATA_SOURCES.md).

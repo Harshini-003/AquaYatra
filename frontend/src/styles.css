@@ -235,3 +235,11 @@ footer li a { text-decoration: underline; }
   background: var(--color-surface);
 }
 .explore-results nav[aria-label="Destination result pages"] button:disabled { opacity: .5; }
+
+.portfolio-banner {
+  padding: 10px 20px;
+  text-align: center;
+  font-weight: 700;
+  background: #a8c77c;
+  color: #203623;
+}

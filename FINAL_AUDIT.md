@@ -1,6 +1,16 @@
 # AquaYatra release audit
 
-The source checkpoint and existing implementation were recovered. The current seed defines 108 unique guides across all 36 states and territories and 53 demonstration boats. A further 142 sourced guides are needed for the 250-guide target. Destination-level coordinates, permit and season checks and licensed photography are incomplete.
+## 11 December 2026 release verification
+
+The newest local run applied 12 migrations to a fresh isolated MySQL database. Two seed runs each reported 185 editorial guides across all 36 regions and 53 simulated boats. Operator profile editing, owned-boat deactivation and test-payment analytics are covered by the connected suites. See [test results](TEST_REPORT.md) and [remaining work](TASKS.md).
+
+The original 250-guide target is 65 guides short. Local verification covers the planner fallback, sandbox payment fixtures, recovery delivery fixtures and intercepted map tiles. Live provider verification, location and season coverage, destination-specific image rights, the original design reference and a formal accessibility and performance audit remain open.
+
+The AquaYatra Git root and public GitHub origin were verified independently of the parent repository. Local tracked sources and history were scanned for covered secret signatures and tracked private configuration paths. No matches were found. Existing local screenshots include synthetic accounts and demo inventory.
+
+## Historical checkpoints
+
+The source checkpoint and existing implementation were recovered. The seed at this checkpoint defined 108 unique guides across all 36 states and territories and 53 demonstration boats. Destination-level coordinates, permit and season checks and licensed photography were incomplete.
 
 The written Matcha palette is implemented. The reference image was unavailable for comparison. FAQ and browser PDF printing are available. Account recovery, reservation expiration, site-specific seasonal filters, full visual and accessibility verification and production policy review remain open.
 
@@ -17,3 +27,11 @@ The catalog now stores source review dates and locality where reviewed. Its upda
 ## Current closure status
 
 The independent Git repository is at the AquaYatra workspace root, with the verified Harshini-003/AquaYatra origin. Local verification covers expiring payment holds and account recovery. The catalog has 130 guides. The 120 remaining guides, detailed location and seasonal metadata, photography rights, production email relay and live provider checks still constrain release readiness.
+
+## 8 December 2026 final rerun
+
+The current source is internally consistent: backend and frontend strict type checks, repository ESLint, backend build, frontend build and portfolio build pass. The standalone API suite passes 11 tests, with MySQL-dependent tests correctly skipped. Microsoft Edge public-route and discovery coverage passes 9 of 9 executable cases; 18 live-API cases are skipped because the database-backed API is unavailable.
+
+The Docker daemon and Docker Desktop executable are unavailable in this environment, so a new Compose run could not be started. Historical Compose startup and persistence evidence remains separate from this rerun. Live Groq, Razorpay test capture, production recovery relay and external OpenStreetMap tile checks remain external dependencies.
+
+No source-level critical defect was found in the current rerun. Remaining release work is documentation and evidence completion, source/licensing review, external credentials, hosted CI and explicit GitHub publication approval.

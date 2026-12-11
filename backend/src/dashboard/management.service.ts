@@ -80,10 +80,13 @@ export function createManagementService(repository: ReturnType<typeof createMana
         await tx.availabilitySlot.update({ where: { id: slotId }, data: { price } })
       })
     },
-    archive(actorId: string, boatId: number, archived: boolean) {
+    archive(actorId: string, boatId: number, archived: boolean, ownerOnly = false) {
       return repository.transaction(async tx => {
-        await lockBoat(tx, boatId)
-        const boat = await tx.boat.findUnique({ where: { id: boatId } })
+        const boat = await (async () => {
+          if (ownerOnly) return requireOwnedBoat(tx, boatId, actorId)
+          await lockBoat(tx, boatId)
+          return tx.boat.findUnique({ where: { id: boatId } })
+        })()
         if (!boat) throw missing('This boat could not be found.')
         if (boat.archived === archived) return
         await tx.boat.update({ where: { id: boatId }, data: { archived } })
